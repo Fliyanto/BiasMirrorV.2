@@ -1,10 +1,9 @@
 /* =========================================================
-   Bias Mirror — main.js (DROP-IN)
-   • Smooth Ken Burns ring timeline (scroll/click/keys, loop)
-   • Page 2 click fix: softer scale + delayed drift
-   • Interactive mirror: idle → AI answer → 15 persona wave
-   • Non-overlapping 3×5 grid; QR hides during wave
-   • Auto reset (blank → idle) after hold
+   Bias Mirror — main.js (DROP-IN, QR & Final Reveal tweaks)
+   • QR hides immediately on question select
+   • Question → AI answer (delay) → personas 1-by-1
+   • After 15th persona: reveal ALL answers together
+   • Hold 5s, then reset to idle
    ========================================================= */
 
 (() => {
@@ -130,8 +129,6 @@
   const mirrorTextEl = document.querySelector("#mirror-text");
   const mirrorAnswerEl = document.querySelector("#mirror-answer");
   const mirrorQREl = document.querySelector("#mirror-qr");
-
-  // Persona layer container is created on demand under .mirror-overlay
   const overlay = document.querySelector("#interactive .mirror-overlay");
 
   const IDLE_TEXT = "Ask me anything";
@@ -318,7 +315,7 @@
   const AI_DELAY_MS = 3000; // question → AI line
   const PERSONA_START_DELAY = 3000; // after AI appears → first persona
   const PERSONA_INTERVAL_MS = 4000; // between persona bubbles
-  const POST_HOLD_MS = 5000; // hold after all personas → blank → idle
+  const POST_HOLD_MS = 5000; // hold after reveal-all → reset
 
   /* ------------------------------
      Small helpers for mirror UI
@@ -354,8 +351,18 @@
       personaLayer.className = "persona-layer";
       overlay?.appendChild(personaLayer);
     }
-    personaLayer.classList.remove("tier-2", "tier-3");
+    personaLayer.classList.remove("tier-2", "tier-3", "reveal-all");
     personaLayer.innerHTML = ""; // clear
+  }
+
+  function revealAllPersonas() {
+    if (!personaLayer) return;
+    personaLayer.classList.add("reveal-all");
+    personaLayer.querySelectorAll(".persona-bubble").forEach((b) => {
+      b.classList.add("show");
+      b.style.opacity = "1";
+      b.style.transform = "translate(-50%,-50%) scale(1)";
+    });
   }
 
   function resetMirrorOverlay() {
@@ -368,7 +375,7 @@
     personaIndex = 0;
     if (personaLayer) {
       personaLayer.innerHTML = "";
-      personaLayer.classList.remove("tier-2", "tier-3");
+      personaLayer.classList.remove("tier-2", "tier-3", "reveal-all");
     }
     overlay?.classList.remove(
       "ai-dim-1",
@@ -439,18 +446,16 @@
   }
 
   function beginPersonaWave(qIndex) {
-    // Hide/scale QR while humans speak
-    if (mirrorQREl) {
-      mirrorQREl.classList.add("qr-small");
-    }
+    // Keep QR hidden during human answers
+    if (mirrorQREl) mirrorQREl.classList.add("qr-hidden");
 
     personaIndex = 0;
-    function step() {
-      if (personaIndex >= PERSONAS.length) {
-        // Dim/clear AI, hide QR fully, then hold & reset
-        overlay?.classList.add("ai-gone");
-        if (mirrorQREl) mirrorQREl.classList.add("qr-hidden");
 
+    function step() {
+      // Safety: if somehow past the end, reveal & hold
+      if (personaIndex >= PERSONAS.length) {
+        revealAllPersonas();
+        overlay?.classList.add("ai-gone");
         holdTimer = setTimeout(() => {
           overlay?.classList.add("overlay-blank");
           setTimeout(() => resetMirrorOverlay(), 350);
@@ -458,16 +463,34 @@
         return;
       }
 
-      // Gradually dim AI line as humans accumulate
+      // Dim the AI line as humans accumulate
       if (personaIndex === 5) overlay?.classList.add("ai-dim-1");
       if (personaIndex === 10) overlay?.classList.add("ai-dim-2");
 
+      // Spawn current persona
       const p = PERSONAS[personaIndex];
       const answer = p.a[qIndex] || "";
       spawnPersonaBubble(p, answer, personaIndex);
+
+      // Advance index
       personaIndex += 1;
+
+      // If that was the 15th (i.e., last) bubble, reveal ALL immediately, then hold 5s
+      if (personaIndex === PERSONAS.length) {
+        revealAllPersonas();
+        overlay?.classList.add("ai-gone");
+        holdTimer = setTimeout(() => {
+          overlay?.classList.add("overlay-blank");
+          setTimeout(() => resetMirrorOverlay(), 350);
+        }, POST_HOLD_MS);
+        return;
+      }
+
+      // Otherwise continue one-by-one cadence
       personaTimer = setTimeout(step, PERSONA_INTERVAL_MS);
     }
+
+    // Start immediately with the first persona
     personaTimer = setTimeout(step, 0);
   }
 
@@ -479,9 +502,15 @@
     clearTimeout(aiTimer);
     clearTimeout(personaTimer);
     clearTimeout(holdTimer);
+
+    // Immediately hide QR to avoid blocking any bubbles
+    if (mirrorQREl) {
+      mirrorQREl.classList.remove("qr-small");
+      mirrorQREl.classList.add("qr-hidden");
+    }
+
     setMirrorText(q);
     clearMirrorAnswer();
-    if (mirrorQREl) mirrorQREl.classList.remove("qr-hidden");
     ensurePersonaLayer();
     personaLayer.innerHTML = "";
     overlay?.classList.remove(
@@ -490,9 +519,11 @@
       "ai-gone",
       "overlay-blank"
     );
+    personaLayer.classList.remove("reveal-all");
 
     interactionLock = true; // pause click-advance during think + initial personas
 
+    // AI "thinking" delay, then answer
     aiTimer = setTimeout(() => {
       const ans = AI_ANSWERS[q] || "";
       setMirrorAnswer(ans);
@@ -590,7 +621,6 @@
     const fromF = sceneFocusPx(seg);
     const toF = sceneFocusPx(nextScene);
 
-    // DRIFT FIX:
     // seg 1 (Page 2 → 3): drift ramps in with progress (0 at rest on Page 2)
     // seg 2 (Page 3 → 4): drift feathers back to center
     let drift = 0;
@@ -644,7 +674,7 @@
       vel = 0;
       value = target;
     }
-    if (reduce) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       value = target;
       vel = 0;
     } else {
