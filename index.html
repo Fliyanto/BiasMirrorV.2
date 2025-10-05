@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bias Mirror</title>
+    <meta
+      name="description"
+      content="Bias Mirror — a scrolling, Ken Burns–style interactive about questions, AI answers, and human reflections."
+    />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="reset.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <noscript>
+      <div class="noscript">This experience requires JavaScript.</div>
+    </noscript>
+
+    <main id="app" aria-live="polite">
+      <!-- =========================
+         Section 1: Landing
+         ========================= -->
+      <section
+        id="landing"
+        class="scene scene-landing"
+        aria-labelledby="landing-title"
+      >
+        <div class="container">
+          <h1 id="landing-title" class="hero-title">Bias Mirror</h1>
+          <p class="hero-tagline">“What reflects isn’t always what’s true.”</p>
+          <p class="hero-instruction">Scroll or click to begin.</p>
+
+          <!-- Disclaimer (bold label + italic body) -->
+          <p class="landing-disclaimer" role="note" data-no-advance>
+            <strong>Disclaimer:</strong>
+            <em>
+              This interactive piece was created purely for educational purposes
+              as part of a learning project. It is not made for profit or
+              business use. Throughout this experience, artificial intelligence
+              is used to generate responses and interactions. All content should
+              be seen as part of an experimental exploration rather than factual
+              information.
+            </em>
+          </p>
+        </div>
+      </section>
+
+      <!-- =========================
+         Section 2: Description
+         ========================= -->
+      <section
+        id="description"
+        class="scene scene-description"
+        aria-labelledby="about-title"
+      >
+        <div class="container narrow">
+          <h2 id="about-title" class="section-title">About the Project</h2>
+
+          <article class="about-block">
+            <h3 class="about-subtitle">A Glimpse in the Glass</h3>
+            <p class="lead">
+              Bias Mirror is an interactive web piece that invites you to look
+              at yourself through both human and machine eyes. It blends art,
+              reflection, and a touch of AI curiosity to create a space that
+              feels alive and unpredictable.
+            </p>
+          </article>
+
+          <article class="about-block">
+            <h3 class="about-subtitle">Where Ideas Get Tangled</h3>
+            <p class="lead">
+              This project explores the space between human thought and
+              artificial logic. It looks at how bias shapes our answers, how AI
+              reflects the data it learns from, and how people mirror their own
+              experiences in return.
+            </p>
+          </article>
+
+          <article class="about-block">
+            <h3 class="about-subtitle">Step Closer</h3>
+            <p class="lead">
+              Here, you can ask questions and watch how an AI responds, then see
+              how real human voices react to the same thing. As the responses
+              appear on the mirror, the line between logic and emotion begins to
+              fade.
+            </p>
+          </article>
+
+          <article class="about-block">
+            <h3 class="about-subtitle">Look Back, Look In</h3>
+            <p class="lead">
+              Bias Mirror is not about finding one right answer. It invites you
+              to notice the differences, the overlaps, and the quiet biases
+              within both AI and ourselves. By the end, you might see the world
+              a little differently.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- =========================
+         Section 3: Interactive
+         ========================= -->
+      <section
+        id="interactive"
+        class="scene scene-interactive"
+        aria-labelledby="interactive-title"
+      >
+        <div class="container split">
+          <!-- Left copy -->
+          <div class="interactive-copy">
+            <h2 id="interactive-title" class="section-title">Bias Mirror</h2>
+            <p class="lead">
+              Stand before the interface and watch the answer take shape. You’ll
+              ask, observe, and then meet responses from different people.
+              Colours and motion reflect the kind of question you ask.
+            </p>
+
+            <!-- Ask button (clicks here must not advance pages) -->
+            <div class="controls">
+              <button
+                id="ask-btn"
+                class="btn primary"
+                data-no-advance
+                aria-haspopup="dialog"
+                aria-controls="question-picker"
+              >
+                Ask Question
+              </button>
+            </div>
+          </div>
+
+          <!-- Right visual / mirror -->
+          <div class="interactive-visual" aria-label="Interactive mirror">
+            <div class="mirror-placeholder" aria-hidden="true">
+              <!-- Dynamic overlay (text, AI, QR, personas) -->
+              <div class="mirror-overlay">
+                <div id="mirror-text" class="mirror-text">Ask me anything</div>
+                <div id="mirror-answer" class="mirror-answer" hidden></div>
+                <img
+                  id="mirror-qr"
+                  class="mirror-qr"
+                  src="assets/qrcode.png"
+                  alt="QR code for asking a question"
+                  decoding="async"
+                  loading="lazy"
+                />
+                <!-- .persona-layer is injected here by main.js -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question picker (hidden by default) -->
+        <div
+          id="question-picker"
+          class="question-picker"
+          hidden
+          data-no-advance
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="qp-title"
+        >
+          <div class="qp-header">
+            <h3 id="qp-title">Choose a question</h3>
+            <button class="qp-close" aria-label="Close">✕</button>
+          </div>
+          <div class="qp-list">
+            <button class="qp-pill" data-q="What makes you feel at peace?">
+              What makes you feel at peace?
+            </button>
+            <button
+              class="qp-pill"
+              data-q="Do you believe every problem has a solution?"
+            >
+              Do you believe every problem has a solution?
+            </button>
+            <button
+              class="qp-pill"
+              data-q="What would you do if you felt completely stuck in life?"
+            >
+              What would you do if you felt completely stuck in life?
+            </button>
+            <button
+              class="qp-pill"
+              data-q="Do you think people change, or do they just reveal who they are?"
+            >
+              Do you think people change, or do they just reveal who they are?
+            </button>
+            <button
+              class="qp-pill"
+              data-q="If you could pause time for one day, what would you do?"
+            >
+              If you could pause time for one day, what would you do?
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================
+         Section 4: Reflective
+         ========================= -->
+      <section
+        id="reflective"
+        class="scene scene-reflective"
+        aria-labelledby="reflective-title"
+      >
+        <div class="container narrow">
+          <h2 id="reflective-title" class="section-title">
+            After The Reflection
+          </h2>
+
+          <article class="creators-note">
+            <h3 class="about-subtitle">Creator’s Note</h3>
+
+            <p class="lead">
+              Bias Mirror was created to make people pause and think about how
+              technology shapes the way we see the world. We often trust AI to
+              give us answers, yet rarely question where those answers come
+              from. This project invites you to reflect on that relationship to
+              notice how both human and machine perspectives carry their own
+              forms of bias.
+            </p>
+
+            <p>
+              The mirror is not meant to judge or define anyone. It is a space
+              for awareness, where imperfect voices come together. The AI
+              represents the systems that learn from us, while the human
+              responses remind us of empathy, difference, and individuality.
+            </p>
+
+            <p>
+              Through this work, I wanted to show that bias is not something to
+              eliminate but to understand. It exists in every decision, every
+              dataset, and every person. The goal is not to escape it, but to
+              recognise how it shapes our views and how we might learn to see
+              beyond it.
+            </p>
+
+            <p>
+              If there is one thing I hope you take away, it is that reflection,
+              whether through a screen or within ourselves, can still reveal
+              something human.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>
